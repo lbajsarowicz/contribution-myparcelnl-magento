@@ -6,8 +6,7 @@ namespace MyParcelNL\Magento\Service;
 
 use MyParcelNL\Magento\Model\Shipment\PackageType;
 use MyParcelNL\Magento\Model\Shipment\PackageTypeCandidates;
-use MyParcelNL\Magento\Service\AccountSettings\AccountProposition;
-use MyParcelNL\Sdk\Services\CountryCodes;
+use MyParcelNL\Magento\Service\AccountSettings\StoredAccount;
 
 /**
  * Resolves the package type one cart ships as with one carrier.
@@ -25,22 +24,22 @@ class PackageTypeResolver
     /** Below this a configured kilo weight counts as unset. */
     private const KILO_EPSILON = 0.00001;
 
-    private Config             $config;
-    private ProductAttributes  $attributes;
-    private Weight             $weight;
-    private AccountProposition $accountProposition;
+    private Config            $config;
+    private ProductAttributes $attributes;
+    private Weight            $weight;
+    private StoredAccount     $storedAccount;
 
     public function __construct(
-        Config             $config,
-        ProductAttributes  $attributes,
-        Weight             $weight,
-        AccountProposition $accountProposition
+        Config            $config,
+        ProductAttributes $attributes,
+        Weight            $weight,
+        StoredAccount     $storedAccount
     )
     {
-        $this->config             = $config;
-        $this->attributes         = $attributes;
-        $this->weight             = $weight;
-        $this->accountProposition = $accountProposition;
+        $this->config        = $config;
+        $this->attributes    = $attributes;
+        $this->weight        = $weight;
+        $this->storedAccount = $storedAccount;
     }
 
     /**
@@ -52,7 +51,7 @@ class PackageTypeResolver
      */
     public function getCandidates(array $allowed, string $carrierPath, string $country, ?int $storeId): PackageTypeCandidates
     {
-        $mailboxToggles = $this->accountProposition->homeCountryForStore($storeId) === $country
+        $mailboxToggles = $this->storedAccount->homeCountryForStore($storeId) === $country
             ? ['mailbox/active']
             : ['mailbox/active', 'mailbox/international_active'];
 
