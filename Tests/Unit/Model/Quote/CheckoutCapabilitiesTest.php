@@ -12,6 +12,7 @@ use MyParcelNL\Magento\Model\Shipment\PackageType;
 use MyParcelNL\Magento\Model\Shipment\PackageTypeCandidates;
 use MyParcelNL\Magento\Model\Shipment\ShipmentOption;
 use MyParcelNL\Magento\Model\Source\WeightType;
+use MyParcelNL\Magento\Service\AccountSettings\AccountProposition;
 use MyParcelNL\Magento\Service\AccountSettings\ContractDefinitions;
 use MyParcelNL\Magento\Service\CartShippingRules;
 use MyParcelNL\Magento\Service\Config;
@@ -93,7 +94,7 @@ function contractFor($capabilities): ContractDefinitions
     return storedContractFor(1, array_values(array_unique($v2Names)));
 }
 
-/** A store that answers what getGeneralData() reads from it. */
+/** A store, and an account without a proposition, that answer what getGeneralData() reads. */
 function giveCheckoutAStore(Checkout $checkout): void
 {
     $store = Mockery::mock(StoreInterface::class);
@@ -102,6 +103,7 @@ function giveCheckoutAStore(Checkout $checkout): void
     $storeManager = Mockery::mock(StoreManagerInterface::class);
     $storeManager->shouldReceive('getStore')->andReturn($store);
     setPrivateProperty($checkout, 'storeManager', $storeManager);
+    setPrivateProperty($checkout, 'accountProposition', Mockery::mock(AccountProposition::class, ['forStore' => null]));
 }
 
 /** Whether the candidates the resolver was handed include one package type. */
