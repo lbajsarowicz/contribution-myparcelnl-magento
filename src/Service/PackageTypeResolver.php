@@ -6,6 +6,7 @@ namespace MyParcelNL\Magento\Service;
 
 use MyParcelNL\Magento\Model\Shipment\PackageType;
 use MyParcelNL\Magento\Model\Shipment\PackageTypeCandidates;
+use MyParcelNL\Magento\Service\AccountSettings\AccountProposition;
 use MyParcelNL\Sdk\Services\CountryCodes;
 
 /**
@@ -24,19 +25,22 @@ class PackageTypeResolver
     /** Below this a configured kilo weight counts as unset. */
     private const KILO_EPSILON = 0.00001;
 
-    private Config            $config;
-    private ProductAttributes $attributes;
-    private Weight            $weight;
+    private Config             $config;
+    private ProductAttributes  $attributes;
+    private Weight             $weight;
+    private AccountProposition $accountProposition;
 
     public function __construct(
-        Config            $config,
-        ProductAttributes $attributes,
-        Weight            $weight
+        Config             $config,
+        ProductAttributes  $attributes,
+        Weight             $weight,
+        AccountProposition $accountProposition
     )
     {
-        $this->config     = $config;
-        $this->attributes = $attributes;
-        $this->weight     = $weight;
+        $this->config             = $config;
+        $this->attributes         = $attributes;
+        $this->weight             = $weight;
+        $this->accountProposition = $accountProposition;
     }
 
     /**
@@ -48,7 +52,7 @@ class PackageTypeResolver
      */
     public function getCandidates(array $allowed, string $carrierPath, string $country, ?int $storeId): PackageTypeCandidates
     {
-        $mailboxToggles = CountryCodes::CC_NL === $country
+        $mailboxToggles = $this->accountProposition->homeCountryForStore($storeId) === $country
             ? ['mailbox/active']
             : ['mailbox/active', 'mailbox/international_active'];
 

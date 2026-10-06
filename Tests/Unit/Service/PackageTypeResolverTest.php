@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use MyParcelNL\Magento\Model\Shipment\PackageType;
 use MyParcelNL\Magento\Service\Config;
 use MyParcelNL\Magento\Service\PackageTypeResolver;
 
@@ -11,9 +12,9 @@ use MyParcelNL\Magento\Service\PackageTypeResolver;
  *
  * @param array<string,mixed>|ArrayAccess $map
  */
-function packageTypeResolverFor(array|ArrayAccess $map, array $rows): PackageTypeResolver
+function packageTypeResolverFor(array|ArrayAccess $map, array $rows, string $homeCountry = 'NL'): PackageTypeResolver
 {
-    return createPackageTypeResolver(configAnswering(static fn(string $path) => $map[$path] ?? null), $rows);
+    return createPackageTypeResolver(configAnswering(static fn(string $path) => $map[$path] ?? null), $rows, $homeCountry);
 }
 
 /** Resolve one case of packageTypeCases(), with the candidates built by the resolver itself. */
@@ -84,4 +85,19 @@ it('finds no cart light enough for a mailbox group that is switched off, not eve
     );
 
     expect($resolver->fitsMailboxWeight([quoteItemFor(1, 1.0, 0.0)], Config::getCarrierPath('postnl'), 1))->toBeFalse();
+});
+
+it('reads the home mailbox toggle for the account its home country, not for the netherlands', function () {
+    $resolver = packageTypeResolverFor(
+        [
+            Config::getCarrierPath('postnl') . 'mailbox/active'               => '1',
+            Config::getCarrierPath('postnl') . 'mailbox/international_active' => '0',
+        ],
+        [],
+        'BE'
+    );
+    $allowed  = [PackageType::MAILBOX_NAME => true];
+
+    expect($resolver->getCandidates($allowed, Config::getCarrierPath('postnl'), 'BE', 1)->has(PackageType::MAILBOX_NAME))->toBeTrue()
+        ->and($resolver->getCandidates($allowed, Config::getCarrierPath('postnl'), 'NL', 1)->has(PackageType::MAILBOX_NAME))->toBeFalse();
 });
