@@ -6,15 +6,14 @@ namespace MyParcelNL\Magento\Service;
 
 use MyParcelNL\Magento\Model\Shipment\PackageType;
 use MyParcelNL\Magento\Model\Shipment\PackageTypeCandidates;
-use MyParcelNL\Magento\Service\AccountSettings\MailboxInternational;
 use MyParcelNL\Sdk\Services\CountryCodes;
 
 /**
  * Resolves the package type one cart ships as with one carrier.
  *
- * resolve() takes a carrier **name**, because the international mailbox check needs it; the other
- * methods take a carrier config path, as CartShippingRules does. Holds no state of its own, so one
- * instance serves every carrier in a checkout.
+ * resolve() takes a carrier **name**; the other methods take a carrier config path, as
+ * CartShippingRules does. Holds no state of its own, so one instance serves every carrier in a
+ * checkout.
  */
 class PackageTypeResolver
 {
@@ -25,22 +24,19 @@ class PackageTypeResolver
     /** Below this a configured kilo weight counts as unset. */
     private const KILO_EPSILON = 0.00001;
 
-    private Config               $config;
-    private ProductAttributes    $attributes;
-    private Weight               $weight;
-    private MailboxInternational $mailboxInternational;
+    private Config            $config;
+    private ProductAttributes $attributes;
+    private Weight            $weight;
 
     public function __construct(
-        Config               $config,
-        ProductAttributes    $attributes,
-        Weight               $weight,
-        MailboxInternational $mailboxInternational
+        Config            $config,
+        ProductAttributes $attributes,
+        Weight            $weight
     )
     {
-        $this->config               = $config;
-        $this->attributes           = $attributes;
-        $this->weight               = $weight;
-        $this->mailboxInternational = $mailboxInternational;
+        $this->config     = $config;
+        $this->attributes = $attributes;
+        $this->weight     = $weight;
     }
 
     /**
@@ -137,8 +133,7 @@ class PackageTypeResolver
             return PackageType::DIGITAL_STAMP_NAME;
         }
 
-        if ($this->isMailboxAllowedTo($country, $carrierName, $storeId)
-            && $candidates->has(PackageType::MAILBOX_NAME)
+        if ($candidates->has(PackageType::MAILBOX_NAME)
             && $weight <= $maxMailboxWeight
             && $percentage <= 100
         ) {
@@ -221,15 +216,5 @@ class PackageTypeResolver
         }
 
         return (float) ((int) $weight ?: $default);
-    }
-
-    /** Abroad, a flag per carrier on the account decides, not capabilities. */
-    private function isMailboxAllowedTo(string $country, string $carrierName, ?int $storeId): bool
-    {
-        if (CountryCodes::CC_NL === $country) {
-            return true;
-        }
-
-        return $this->mailboxInternational->isEnabledFor($carrierName, $storeId);
     }
 }

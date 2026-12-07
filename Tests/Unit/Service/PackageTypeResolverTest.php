@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use MyParcelNL\Magento\Model\Settings\InternationalMailbox;
 use MyParcelNL\Magento\Service\Config;
 use MyParcelNL\Magento\Service\PackageTypeResolver;
 
@@ -11,17 +10,10 @@ use MyParcelNL\Magento\Service\PackageTypeResolver;
  * resolver can answer case after case.
  *
  * @param array<string,mixed>|ArrayAccess $map
- * @param callable(): array               $generalSettings the account's general settings, read as the real reader reads them
  */
-function packageTypeResolverFor(array|ArrayAccess $map, array $rows, callable $generalSettings): PackageTypeResolver
+function packageTypeResolverFor(array|ArrayAccess $map, array $rows): PackageTypeResolver
 {
-    $config = configAnswering(static fn(string $path) => $map[$path] ?? null);
-
-    return createPackageTypeResolver(
-        $config,
-        $rows,
-        static fn(string $carrier, ?int $storeId): bool => in_array($carrier, InternationalMailbox::carriersIn($generalSettings()), true)
-    );
+    return createPackageTypeResolver(configAnswering(static fn(string $path) => $map[$path] ?? null), $rows);
 }
 
 /** Resolve one case of packageTypeCases(), with the candidates built by the resolver itself. */
@@ -41,8 +33,7 @@ function resolvePackageTypeCase(PackageTypeResolver $resolver, array $case, int 
 it('decides the package type', function (array $case) {
     $resolver = packageTypeResolverFor(
         packageTypeConfigMap($case),
-        packageTypeProductRows($case['items']),
-        static fn(): array => $case['account']
+        packageTypeProductRows($case['items'])
     );
 
     expect(resolvePackageTypeCase($resolver, $case))->toBe($case['expected']);
@@ -51,7 +42,6 @@ it('decides the package type', function (array $case) {
 it('decides every case on one shared resolver, in both orders, so no call leaves state behind', function () {
     $cases   = packageTypeCases();
     $map     = new ArrayObject();
-    $account = new ArrayObject();
     $rows    = [];
     $firstId = [];
     $nextId  = 1;
@@ -62,18 +52,13 @@ it('decides every case on one shared resolver, in both orders, so no call leaves
         $nextId        += count($case['items']);
     }
 
-    $resolver = packageTypeResolverFor(
-        $map,
-        $rows,
-        static fn(): array => $account->getArrayCopy()
-    );
+    $resolver = packageTypeResolverFor($map, $rows);
 
     foreach ([$cases, array_reverse($cases, true)] as $order) {
         $actual = [];
 
         foreach ($order as $name => $case) {
             $map->exchangeArray(packageTypeConfigMap($case));
-            $account->exchangeArray($case['account'] ?? []);
 
             $actual[$name] = resolvePackageTypeCase($resolver, $case, $firstId[$name]);
         }
@@ -85,8 +70,7 @@ it('decides every case on one shared resolver, in both orders, so no call leaves
 it('finds a cart within the mailbox maximum light enough, and one above it too heavy', function () {
     $resolver = packageTypeResolverFor(
         [Config::getCarrierPath('postnl') . 'mailbox' => ['active' => '1', 'weight' => '2000']],
-        [],
-        static fn(): array => []
+        []
     );
 
     expect($resolver->fitsMailboxWeight([quoteItemFor(1, 1.0, 2000.0)], Config::getCarrierPath('postnl'), 1))->toBeTrue()
@@ -96,8 +80,7 @@ it('finds a cart within the mailbox maximum light enough, and one above it too h
 it('finds no cart light enough for a mailbox group that is switched off, not even a weightless one', function () {
     $resolver = packageTypeResolverFor(
         [Config::getCarrierPath('postnl') . 'mailbox' => ['active' => '0', 'weight' => '2000']],
-        [],
-        static fn(): array => []
+        []
     );
 
     expect($resolver->fitsMailboxWeight([quoteItemFor(1, 1.0, 0.0)], Config::getCarrierPath('postnl'), 1))->toBeFalse();
