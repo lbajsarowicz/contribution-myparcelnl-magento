@@ -83,6 +83,8 @@ class NewShipment extends AbstractItems
      * @param Registry                    $registry
      * @param ObjectManagerInterface      $objectManager
      * @param CapabilitiesLookup          $capabilityLookup
+     * @param DigitalStampWeight          $digitalStampWeight
+     * @param ContractDefinitions         $contractDefinitions
      */
     public function __construct(
         Context                     $context,
@@ -91,7 +93,8 @@ class NewShipment extends AbstractItems
         Registry                    $registry,
         ObjectManagerInterface      $objectManager,
         CapabilitiesLookup          $capabilityLookup,
-        DigitalStampWeight          $digitalStampWeight
+        DigitalStampWeight          $digitalStampWeight,
+        ContractDefinitions         $contractDefinitions
     )
     {
         $this->order         = $registry->registry('current_shipment')->getOrder();
@@ -101,7 +104,7 @@ class NewShipment extends AbstractItems
 
         $this->capabilityLookup    = $capabilityLookup;
         $this->digitalStampWeight  = $digitalStampWeight;
-        $this->contractDefinitions = $objectManager->get(ContractDefinitions::class);
+        $this->contractDefinitions = $contractDefinitions;
 
         $this->defaultOptions = new DefaultOptions($this->order);
 
@@ -226,8 +229,9 @@ class NewShipment extends AbstractItems
     }
 
     /**
-     * Carriers to offer: those the account has a contract for that the module can export, so the
-     * same rule as the settings form. A shipment on any other carrier would fail at label time.
+     * Carriers to offer: those the account has a contract for that the module can export. The settings
+     * form lists every contracted carrier; a shipment on a carrier the module cannot export would fail
+     * at label time.
      *
      * The live lookup answers permissive on any API failure. Then the stored contract of the order's
      * store answers instead, so a blip does not block label creation. With neither there is no

@@ -16,7 +16,7 @@ it('removes the dead rows for every carrier and every scope', function () {
     $harness = new MyParcelTokenLifecycleHarness();
     $scopes  = [['default', 0], [ScopeInterface::SCOPE_WEBSITES, 2], [ScopeInterface::SCOPE_STORES, 5]];
 
-    foreach (['postnl', 'dpd', 'dhlforyou', 'dhleuroplus', 'dhlparcelconnect', 'ups', 'gls'] as $index => $carrier) {
+    foreach (legacyCarriers() as $index => $carrier) {
         [$scope, $scopeId] = $scopes[$index % count($scopes)];
         $harness->save(Config::getCarrierPath($carrier) . 'mailbox/pickup_mailbox', '1', $scope, $scopeId);
     }
